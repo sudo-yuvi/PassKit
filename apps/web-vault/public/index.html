@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PassKit — Your Vault</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app" class="shell">
+      <!-- AUTH: CLEAN SPLIT WELCOME -->
+      <section id="auth-view" class="auth-screen">
+        <div class="auth-split">
+          <div class="auth-hero">
+            <div class="brand-row">
+              <span class="brand-dot" aria-hidden="true">PK</span>
+              <span class="brand-name">PassKit</span>
+            </div>
+            <h2>Quiet, effortless security for every key you own.</h2>
+            <p class="hero-sub">
+              Save, generate, and manage your website logins in a local AES-256-GCM encrypted vault. Zero tracking. Zero plaintext.
+            </p>
+            <div class="mini-bento" aria-hidden="true">
+              <div class="mb-card"><span>🔑</span><strong>GitHub</strong><small>2FA · Strong</small></div>
+              <div class="mb-card mint"><span>🔑</span><strong>Gmail</strong><small>you@mail.com</small></div>
+              <div class="mb-card dark"><span>🔑</span><strong>Bank</strong><small>Exact origin</small></div>
+            </div>
+          </div>
+
+          <div class="auth-panel">
+            <div class="auth-tabs" role="tablist">
+              <button type="button" class="atab-btn active" id="tab-signin" data-auth-mode="signin">Sign in</button>
+              <button type="button" class="atab-btn" id="tab-signup" data-auth-mode="signup">Create account</button>
+            </div>
+
+            <h1 id="auth-title">Sign in with your email</h1>
+            <p id="auth-subtitle" class="muted small">Enter your account email and master password to unlock your local encrypted vault.</p>
+
+            <form id="auth-form" class="stack">
+              <label class="inp-group">
+                <span>Email address</span>
+                <input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com" />
+              </label>
+
+              <label class="inp-group">
+                <span>Master password</span>
+                <div class="inp-action">
+                  <input id="auth-password" type="password" autocomplete="current-password" required placeholder="Enter master password" />
+                  <button type="button" class="mini-text-btn" id="btn-auth-reveal">Show</button>
+                </div>
+              </label>
+
+              <label class="inp-group" id="auth-confirm-wrap" hidden>
+                <span>Confirm master password</span>
+                <input id="auth-password-confirm" type="password" autocomplete="new-password" placeholder="Repeat master password" />
+              </label>
+
+              <div id="auth-strength" class="str-wrap" hidden>
+                <div class="str-bar"><div id="auth-strength-fill" class="str-fill"></div></div>
+                <div class="row-between tiny muted">
+                  <span id="auth-strength-label">Enter 12+ characters</span>
+                  <span id="auth-entropy" class="mono">0 bits</span>
+                </div>
+              </div>
+
+              <button type="submit" class="btn-solid full" id="auth-submit">Sign In</button>
+            </form>
+
+            <div class="auth-foot">
+              <label class="text-link">
+                Import backup (.json)
+                <input id="input-import-auth" type="file" accept="application/json,.json" hidden />
+              </label>
+              <button type="button" class="text-link danger" id="btn-reset-vault" hidden>Delete local account</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MAIN APP: NO SIDEBAR — TOP PILL NAV + BENTO GRID -->
+      <div id="vault-view" class="vault-shell" hidden>
+        <header class="topnav">
+          <div class="brand-row">
+            <span class="brand-dot sm" aria-hidden="true">PK</span>
+            <span class="brand-name">PassKit</span>
+          </div>
+
+          <nav class="pill-nav" aria-label="Login filters">
+            <button type="button" class="pnav-btn active" data-nav="all">All Logins <span id="cnt-all" class="pnav-cnt">0</span></button>
+            <button type="button" class="pnav-btn" data-nav="pinned">Pinned <span id="cnt-pinned" class="pnav-cnt">0</span></button>
+            <button type="button" class="pnav-btn" data-nav="trash">Trash <span id="cnt-trash" class="pnav-cnt">0</span></button>
+          </nav>
+
+          <div class="top-actions">
+            <span id="account-pill" class="account-pill tiny mono" title="Signed-in account"></span>
+            <button type="button" class="round-btn" data-nav="generator" title="Password Generator">⚡</button>
+            <button type="button" class="round-btn" data-nav="monitor" title="Security Health">
+              🛡<span id="cnt-monitor" class="dot-alert" hidden></span>
+            </button>
+            <button type="button" class="round-btn" id="btn-export" title="Export encrypted backup">↓</button>
+            <button type="button" class="round-btn" id="btn-theme" title="Switch Light / Dark">◐</button>
+            <button type="button" class="btn-outline" id="btn-lock">Sign out</button>
+          </div>
+        </header>
+
+        <main class="canvas">
+          <!-- BENTO GRID VIEW -->
+          <section id="view-items">
+            <div class="hero-bar">
+              <div class="hero-search">
+                <span class="search-ic" aria-hidden="true">⌕</span>
+                <input id="search-input" type="search" placeholder="Search logins, emails, or websites…" aria-label="Search logins" />
+                <kbd>Ctrl K</kbd>
+              </div>
+
+              <div class="hero-controls">
+                <select id="sort-select" class="pill-select" aria-label="Sort">
+                  <option value="recent">Recent</option>
+                  <option value="alpha">A – Z</option>
+                </select>
+                <button type="button" class="btn-solid" id="btn-new-login">+ New Login</button>
+              </div>
+            </div>
+
+            <!-- Folder Filter Strip -->
+            <div class="folder-strip">
+              <div id="folder-chips" class="chips-scroll"></div>
+              <button type="button" class="chip-add" id="btn-add-folder">+ Folder</button>
+            </div>
+
+            <div id="bento-grid" class="bento-grid"></div>
+
+            <div id="items-empty" class="empty-card" hidden>
+              <div class="empty-ic" aria-hidden="true">✦</div>
+              <h3>No logins saved yet</h3>
+              <p class="muted small">Add your first website login to keep it encrypted and ready to copy.</p>
+              <button type="button" class="btn-solid" id="btn-empty-create">Add your first login</button>
+            </div>
+          </section>
+
+          <!-- GENERATOR VIEW -->
+          <section id="view-generator" class="center-panel" hidden>
+            <div class="sheet-card">
+              <span class="pill-tag">CSPRNG Generator</span>
+              <h2>Build a strong secret</h2>
+              <div class="gen-hero">
+                <code id="gen-output" class="mono gen-val"></code>
+                <div class="str-bar"><div id="gen-bar" class="str-fill"></div></div>
+                <div class="row-between">
+                  <span id="gen-strength" class="tiny muted"></span>
+                  <div class="row-gap">
+                    <button type="button" class="btn-outline" id="btn-gen-roll">Shuffle</button>
+                    <button type="button" class="btn-outline" id="btn-gen-copy">Copy</button>
+                    <button type="button" class="btn-solid" id="btn-gen-save">Save as Login</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="seg-switch">
+                <button type="button" class="seg-opt active" data-gmode="password">Password</button>
+                <button type="button" class="seg-opt" data-gmode="passphrase">Passphrase</button>
+              </div>
+
+              <div id="g-pass-opts" class="stack">
+                <label class="range-row">
+                  <span>Length: <strong id="g-len-val" class="mono">20</strong></span>
+                  <input id="g-len" type="range" min="8" max="64" value="20" />
+                </label>
+                <div class="check-pills">
+                  <label class="check-pill"><input id="g-upper" type="checkbox" checked /> A–Z</label>
+                  <label class="check-pill"><input id="g-lower" type="checkbox" checked /> a–z</label>
+                  <label class="check-pill"><input id="g-digits" type="checkbox" checked /> 0–9</label>
+                  <label class="check-pill"><input id="g-symbols" type="checkbox" checked /> !@#</label>
+                </div>
+              </div>
+
+              <div id="g-phrase-opts" class="stack" hidden>
+                <label class="range-row">
+                  <span>Words: <strong id="g-words-val" class="mono">5</strong></span>
+                  <input id="g-words" type="range" min="3" max="10" value="5" />
+                </label>
+                <div class="check-pills">
+                  <label class="check-pill"><input id="g-cap" type="checkbox" checked /> Capitalize</label>
+                  <label class="check-pill"><input id="g-num" type="checkbox" checked /> Add number</label>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- HEALTH MONITOR VIEW -->
+          <section id="view-monitor" class="center-panel" hidden>
+            <div class="sheet-card">
+              <span class="pill-tag">Security Health</span>
+              <h2>Vault overview</h2>
+              <div class="kpi-grid">
+                <div class="kpi"><strong id="m-score" class="mono">100</strong><span class="tiny muted">Health score</span></div>
+                <div class="kpi"><strong id="m-weak" class="mono danger">0</strong><span class="tiny muted">Weak</span></div>
+                <div class="kpi"><strong id="m-reused" class="mono warn">0</strong><span class="tiny muted">Reused</span></div>
+                <div class="kpi"><strong id="m-dups" class="mono warn">0</strong><span class="tiny muted">Duplicates</span></div>
+              </div>
+              <div id="m-issues" class="stack margin-top"></div>
+              <p id="m-clean" class="muted small margin-top" hidden>Everything looks clean — no weak, reused, or duplicate passwords.</p>
+
+              <hr class="hairline" />
+              <label class="tiny muted uppercase">Exact-origin URL safety check</label>
+              <div class="row-gap margin-top-sm">
+                <input id="origin-input" type="url" class="mono" placeholder="https://example.com/login" />
+                <button type="button" class="btn-solid" id="btn-origin-check">Check</button>
+              </div>
+              <p id="origin-result" class="tiny muted margin-top-sm"></p>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- SLIDE-OVER DETAIL / EDIT DRAWER -->
+      <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+      <aside id="drawer" class="drawer" hidden aria-label="Item details">
+        <!-- Read Mode -->
+        <div id="drawer-read" class="drawer-inner" hidden>
+          <div class="drawer-head">
+            <div class="row-gap">
+              <span id="det-badge" class="type-pill">Login</span>
+              <span id="det-folder" class="tiny muted">Personal</span>
+            </div>
+            <div class="row-gap">
+              <button type="button" class="round-btn sm" id="det-pin" title="Pin">☆</button>
+              <button type="button" class="round-btn sm" id="drawer-close" aria-label="Close">✕</button>
+            </div>
+          </div>
+
+          <h2 id="det-title" class="drawer-title">—</h2>
+          <div id="det-fields" class="stack"></div>
+
+          <div class="drawer-foot">
+            <button type="button" class="btn-solid" id="det-edit">Edit</button>
+            <button type="button" class="btn-outline" id="det-restore" hidden>Restore</button>
+            <button type="button" class="btn-outline danger" id="det-trash">Move to Trash</button>
+          </div>
+          <p id="det-updated" class="tiny muted center"></p>
+        </div>
+
+        <!-- Edit / Create Login Mode -->
+        <form id="drawer-form" class="drawer-inner" hidden>
+          <div class="drawer-head">
+            <h2 id="form-title">New Login</h2>
+            <button type="button" class="round-btn sm" id="form-close" aria-label="Cancel">✕</button>
+          </div>
+          <input type="hidden" id="f-id" />
+
+          <label class="inp-group">
+            <span>Title</span>
+            <input id="f-title" required placeholder="e.g. GitHub" />
+          </label>
+
+          <label class="inp-group">
+            <span>Username / Email</span>
+            <input id="f-username" placeholder="you@example.com" />
+          </label>
+
+          <label class="inp-group">
+            <span>Password</span>
+            <div class="inp-action">
+              <input id="f-password" type="text" class="mono" placeholder="Enter or generate" />
+              <button type="button" class="mini-text-btn accent" id="f-gen-pass">Generate</button>
+            </div>
+          </label>
+
+          <label class="inp-group">
+            <span>Website URL</span>
+            <input id="f-url" type="url" placeholder="https://github.com" />
+          </label>
+
+          <label class="inp-group">
+            <span>Folder</span>
+            <select id="f-folder"><option value="">Personal</option></select>
+          </label>
+
+          <label class="inp-group">
+            <span>Notes</span>
+            <textarea id="f-notes" rows="3" placeholder="Optional encrypted notes…"></textarea>
+          </label>
+
+          <label class="check-inline"><input id="f-fav" type="checkbox" /> Pin this login</label>
+
+          <div class="drawer-foot">
+            <button type="submit" class="btn-solid">Save Login</button>
+            <button type="button" class="btn-outline" id="form-cancel">Cancel</button>
+          </div>
+        </form>
+      </aside>
+
+      <!-- COMMAND PALETTE -->
+      <dialog id="cmd-dialog" class="cmd-modal">
+        <div class="cmd-bar">
+          <span class="search-ic">⌘</span>
+          <input id="cmd-input" type="text" placeholder="Jump to any item or run an action…" />
+          <kbd>Esc</kbd>
+        </div>
+        <div id="cmd-list" class="cmd-items"></div>
+      </dialog>
+
+      <!-- TOAST -->
+      <div id="toast" class="toast" hidden>
+        <div class="row-between toast-row">
+          <span id="toast-msg" class="small">Copied</span>
+          <span id="toast-timer" class="tiny mono muted"></span>
+        </div>
+        <div id="toast-track" class="toast-track" hidden><div id="toast-fill" class="toast-fill"></div></div>
+      </div>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
