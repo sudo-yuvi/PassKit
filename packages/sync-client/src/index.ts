@@ -192,7 +192,8 @@ export class SupabaseSyncClient {
     };
     if (withAuth && this.#session) {
       h.Authorization = `Bearer ${this.#session.accessToken}`;
-    } else {
+    } else if (this.#anonKey.startsWith('eyJ')) {
+      // Legacy JWT anon keys may be passed as Bearer; new sb_publishable_ keys use apikey header only.
       h.Authorization = `Bearer ${this.#anonKey}`;
     }
     return h;

@@ -37,9 +37,15 @@ await fs.rm(outDir, { recursive: true, force: true });
 await copyDir(publicDir, outDir);
 await copyDir(packagesDir, path.join(outDir, 'packages'));
 
-// Inject Vercel/build-time public Supabase config when provided
-const supabaseUrl = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
-const supabaseAnonKey = process.env.SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
+// Inject Vercel/build-time public Supabase config (with project defaults for zero-config deploys)
+const supabaseUrl =
+  process.env.SUPABASE_URL ??
+  process.env.NEXT_PUBLIC_SUPABASE_URL ??
+  'https://fuagzonnbwryvnzfoler.supabase.co';
+const supabaseAnonKey =
+  process.env.SUPABASE_ANON_KEY ??
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
+  'sb_publishable_gMWrRe4sLRetyAqpPFyxDA_U5KxJcTD';
 const siteUrl = process.env.SITE_URL ?? 'https://pass-kit-alpha.vercel.app';
 
 const configContent = `export const PASSKIT_CONFIG = {
