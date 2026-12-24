@@ -5,6 +5,8 @@ import {
   estimatePasswordStrength,
 } from '/packages/password-generator/src/index.ts';
 import { inspectOriginSafety, parseOriginUrl } from '/packages/domain-matching/src/index.ts';
+import { SupabaseSyncClient } from '/packages/sync-client/src/index.ts';
+import { PASSKIT_CONFIG } from './config.js';
 
 const ACCOUNTS_KEY = 'passkit.accounts.v1';
 const ACTIVE_EMAIL_KEY = 'passkit.active.email.v1';
@@ -12,9 +14,15 @@ const LEGACY_STORAGE_KEY = 'passkit.vault.envelope.v1';
 const THEME_KEY = 'passkit.bento.theme';
 const CLIP_SECONDS = 30;
 
+const syncClient = new SupabaseSyncClient({
+  url: PASSKIT_CONFIG.SUPABASE_URL || '',
+  anonKey: PASSKIT_CONFIG.SUPABASE_ANON_KEY || '',
+});
+
 const session = new VaultSession();
 let authMode = 'signin';
 let activeEmail = null;
+let remoteRevision = null;
 let activeNav = 'all';
 let activeFolderId = undefined;
 let selectedId = null;
@@ -49,12 +57,27 @@ function loadEnvelopeFor(email) {
   return null;
 }
 
-function saveEnvelope(env) {
+async function saveEnvelope(env) {
   if (!activeEmail) return;
   const accounts = loadAccounts();
   accounts[activeEmail] = env;
   saveAccounts(accounts);
   localStorage.setItem(ACTIVE_EMAIL_KEY, activeEmail);
+
+  if (syncClient.isConfigured && syncClient.session) {
+    try {
+      const res = await syncClient.pushVault(env, remoteRevision);
+      if (res.ok) {
+        remoteRevision = res.revision;
+        $('account-pill').textContent = `${activeEmail} · synced`;
+      } else {
+        showToast('Sync conflict — kept local copy', false);
+        $('account-pill').textContent = `${activeEmail} · conflict`;
+      }
+    } catch {
+      $('account-pill').textContent = `${activeEmail} · offline`;
+    }
+  }
 }
 
 function setAuthMode(mode) {
@@ -150,10 +173,10 @@ function renderAuth() {
   setAuthMode(emails.length > 0 ? 'signin' : 'signup');
 }
 
-function enterVault(email) {
+function enterVault(email, synced = false) {
   activeEmail = normalizeEmail(email);
   localStorage.setItem(ACTIVE_EMAIL_KEY, activeEmail);
-  $('account-pill').textContent = activeEmail;
+  $('account-pill').textContent = synced ? `${activeEmail} · synced` : activeEmail;
   $('auth-view').hidden = true;
   $('vault-view').hidden = false;
   renderAll();
@@ -502,7 +525,9 @@ function renderCmd() {
 }
 
 function lockVault() {
+  void syncClient.signOut();
   session.lock();
+  remoteRevision = null;
   selectedId = null;
   activeFolderId = undefined;
   passwordRevealed = false;
@@ -544,6 +569,51 @@ $('auth-form').addEventListener('submit', async (e) => {
 
   $('auth-submit').disabled = true;
   try {
+    if (syncClient.isConfigured) {
+      if (authMode === 'signup') {
+        const authSession = await syncClient.signUp(email, pw);
+        if (!authSession) {
+          showToast('Check your email to confirm your account, then sign in.');
+          setAuthMode('signin');
+          return;
+        }
+        activeEmail = email;
+        remoteRevision = null;
+        const env = await session.create(pw);
+        await saveEnvelope(env);
+        enterVault(email, true);
+        showToast(`Cloud vault created for ${email}`);
+      } else {
+        await syncClient.signIn(email, pw);
+        const remote = await syncClient.pullVault();
+        if (remote) {
+          await session.unlock(remote.envelope, pw);
+          remoteRevision = remote.revision;
+          const accounts = loadAccounts();
+          accounts[email] = remote.envelope;
+          saveAccounts(accounts);
+          enterVault(email, true);
+          showToast(`Synced & signed in as ${email}`);
+        } else {
+          // Existing auth user with no remote vault yet — create or migrate local copy
+          const localEnv = loadEnvelopeFor(email);
+          activeEmail = email;
+          remoteRevision = null;
+          if (localEnv) {
+            await session.unlock(localEnv, pw);
+            await saveEnvelope(localEnv);
+          } else {
+            const env = await session.create(pw);
+            await saveEnvelope(env);
+          }
+          enterVault(email, true);
+          showToast(`Cloud vault initialized for ${email}`);
+        }
+      }
+      return;
+    }
+
+    // Local-only fallback when Supabase env vars are not set
     if (authMode === 'signup') {
       if (loadEnvelopeFor(email)) {
         showToast('Account already exists — switch to Sign in');
@@ -556,8 +626,8 @@ $('auth-form').addEventListener('submit', async (e) => {
       }
       activeEmail = email;
       const env = await session.create(pw);
-      saveEnvelope(env);
-      enterVault(email);
+      await saveEnvelope(env);
+      enterVault(email, false);
       showToast(`Signed up as ${email}`);
     } else {
       const existing = loadEnvelopeFor(email);
@@ -566,7 +636,7 @@ $('auth-form').addEventListener('submit', async (e) => {
         return;
       }
       await session.unlock(existing, pw);
-      enterVault(email);
+      enterVault(email, false);
       showToast(`Signed in as ${email}`);
     }
   } catch (err) {

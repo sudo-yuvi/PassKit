@@ -27,7 +27,7 @@ const CSP = [
   "script-src 'self'",
   "style-src 'self'",
   "img-src 'self' data:",
-  "connect-src 'self'",
+  "connect-src 'self' https://*.supabase.co",
   "object-src 'none'",
   "base-uri 'none'",
   "frame-ancestors 'none'",
