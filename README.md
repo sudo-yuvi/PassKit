@@ -1,36 +1,30 @@
-# PassKit
+# PassKit — Local Password Autofill Extension
 
-> **Your keys. Every browser. Every device.**
+Simple, 100% local Chrome / Edge / Brave browser extension (Manifest V3). No server, no login required, no internet calls.
 
-PassKit is a cross-platform, zero-knowledge password and passkey manager. See [plan.md](./plan.md) for the full product vision and roadmap.
+## Features
 
-## Current Status — Phase 1 (Product Foundation)
+- **Local Storage Only:** Saves all credentials directly inside `chrome.storage.local`.
+- **3 Simple Fields:** `User ID`, `Password` (with Show/Hide + CSPRNG Generate), and `Link` (auto-fills current tab URL).
+- **Safe Autofill:** Matches the current tab's **exact origin** (`protocol + domain + port`) and fills login forms only when you click **Fill** (works with React, Vue, Next.js, Angular, and standard HTML forms).
+- **Import & Export:** Export your saved logins to a `.json` file and import them anytime (skips exact duplicates).
+- **Search, Edit, Copy & Delete:** Quick search bar and one-click actions on every entry.
 
-This repository implements the Phase 1 local-only foundation using standard Web Crypto APIs and TypeScript (erasable syntax, runnable directly on Node 22+ and modern browsers):
+## How to Install in Chrome / Edge / Brave
 
-- `packages/shared-types` — Canonical vault, entry, folder, envelope, and security-report data types.
-- `packages/crypto` — Versioned envelope encryption with separate KEK (key-encryption key) and DEK (data-encryption key), PBKDF2-SHA256 fallback (with documented Argon2id migration path for native/WASM builds), AES-256-GCM authenticated encryption, unique 96-bit nonces, and explicit buffer zeroing helpers.
-- `packages/password-generator` — CSPRNG password & passphrase generator, entropy estimation, strength grading, and weak-setting checks.
-- `packages/domain-matching` — Strict exact-origin matcher with HTTPS/scheme enforcement, lookalike/IDN punycode inspection, userinfo (`@`) rejection, and safe frame checks.
-- `packages/vault-core` — Local encrypted vault lifecycle (create, unlock, lock, CRUD entries & folders, favourites, search, password health reports, encrypted JSON backup/restore).
-- `apps/web-vault` — Local-only web vault MVP UI backed by encrypted `localStorage` storage and JSON backup/export.
-- `docs/` — Architecture, threat model, privacy, and future sync API contracts.
-- `tests/` — Unit and security test suites using `node --test`.
+1. Open `chrome://extensions` (or `edge://extensions`).
+2. Turn **Developer mode** **ON** (top-right toggle).
+3. Click **Load unpacked**.
+4. Select this folder: `d:\My Pro\PassKit`.
+5. Pin **PassKit** from the puzzle-piece extensions menu for quick access.
 
-## Quick Start
+## Files
 
-Requires Node.js >= 22.0.0 (tested on Node 24.18.0).
+- `manifest.json` — Extension manifest (Manifest V3)
+- `popup.html`, `popup.css`, `popup.js` — Extension popup UI & local storage logic
+- `content.js` — Safe exact-origin autofill script
+- `icons/` — Extension icons (`16x16`, `48x48`, `128x128`)
 
-```powershell
-# Run all unit and security tests
-npm test
+## Security Note
 
-# Start the local web vault server (serves apps/web-vault on localhost)
-npm run dev:web
-```
-
-## Security Notice
-
-- The Phase 1 pure-Web-Crypto KDF uses **PBKDF2-SHA256 (600,000 iterations)** because `crypto.subtle` does not natively expose Argon2id yet.
-- Before Phase 5 (cloud sync / public release), swap the KDF provider to an audited **Argon2id** implementation (e.g., Rust `argon2` crate in Tauri/API or audited WASM build) and bump the envelope `kdf.algorithm` field — the versioned envelope format is already designed for seamless migration.
-- Never commit real credentials or vault exports to source control.
+Data is stored locally in `chrome.storage.local` and exported `.json` files contain plaintext passwords so they are easy to back up and inspect. Keep exported `.json` files in a safe place and never commit them to Git.

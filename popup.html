@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PassKit</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">PK</span>
+        <div>
+          <strong>PassKit</strong>
+          <span class="sub">Local Autofill</span>
+        </div>
+      </div>
+      <div class="head-actions">
+        <button type="button" class="icon-btn" id="btn-import" title="Import JSON">Import</button>
+        <button type="button" class="icon-btn" id="btn-export" title="Export JSON">Export</button>
+        <input id="file-import" type="file" accept="application/json,.json" hidden />
+      </div>
+    </header>
+
+    <main class="body">
+      <div id="toast" class="toast" role="status" hidden></div>
+
+      <!-- List view -->
+      <section id="view-list">
+        <div class="search-row">
+          <input id="search-input" type="search" placeholder="Search User ID or link…" aria-label="Search logins" />
+          <button type="button" class="btn-primary" id="btn-add">+ Add</button>
+        </div>
+
+        <div id="site-section" class="section" hidden>
+          <div class="section-label">MATCHES THIS SITE</div>
+          <div id="site-list" class="list"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <span class="section-label">ALL SAVED LOGINS</span>
+            <span id="total-count" class="count">0</span>
+          </div>
+          <div id="all-list" class="list"></div>
+          <p id="empty-msg" class="empty" hidden>No logins saved yet. Click <strong>+ Add</strong> or <strong>Import</strong>.</p>
+        </div>
+      </section>
+
+      <!-- Add / Edit form -->
+      <section id="view-form" hidden>
+        <div class="form-head">
+          <h2 id="form-title">Add Login</h2>
+          <button type="button" class="text-btn" id="btn-cancel">Cancel</button>
+        </div>
+
+        <form id="login-form" class="form">
+          <input type="hidden" id="entry-id" />
+
+          <label class="field">
+            <span>User ID / Email</span>
+            <input id="field-user" type="text" required autocomplete="off" placeholder="user@example.com" />
+          </label>
+
+          <label class="field">
+            <span>Password</span>
+            <div class="inline-row">
+              <input id="field-pass" type="password" required autocomplete="new-password" placeholder="Enter password" />
+              <button type="button" class="mini-btn" id="btn-toggle-pass">Show</button>
+              <button type="button" class="mini-btn accent" id="btn-gen-pass">Gen</button>
+            </div>
+          </label>
+
+          <label class="field">
+            <span>Link (Website URL)</span>
+            <input id="field-link" type="url" required placeholder="https://example.com" />
+          </label>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary full">Save Locally</button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
