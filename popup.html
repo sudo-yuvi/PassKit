@@ -12,12 +12,13 @@
         <span class="logo">PK</span>
         <div>
           <strong>PassKit</strong>
-          <span class="sub">Local Autofill</span>
+          <span class="sub" id="sub-status">Locked Vault</span>
         </div>
       </div>
-      <div class="head-actions">
+      <div class="head-actions" id="head-actions" hidden>
         <button type="button" class="icon-btn" id="btn-import" title="Import JSON">Import</button>
         <button type="button" class="icon-btn" id="btn-export" title="Export JSON">Export</button>
+        <button type="button" class="icon-btn danger-btn" id="btn-lock" title="Lock Vault">Lock</button>
         <input id="file-import" type="file" accept="application/json,.json" hidden />
       </div>
     </header>
@@ -25,8 +26,118 @@
     <main class="body">
       <div id="toast" class="toast" role="status" hidden></div>
 
-      <!-- List view -->
-      <section id="view-list">
+      <!-- AUTH VIEW (Create Master / Sign In) -->
+      <section id="view-auth">
+        <div class="auth-box">
+          <h2 id="auth-title">Create Master Login</h2>
+          <p id="auth-desc" class="auth-desc">
+            Set a Master User ID &amp; Password to encrypt all your saved logins locally.
+          </p>
+
+          <form id="auth-form" class="form">
+            <label class="field">
+              <span>Master User ID / Email</span>
+              <input id="auth-user" type="text" required autocomplete="username" placeholder="you@example.com" />
+            </label>
+
+            <label class="field">
+              <span>Master Password</span>
+              <div class="inline-row">
+                <input id="auth-pass" type="password" required autocomplete="current-password" placeholder="Enter master password" />
+                <button type="button" class="mini-btn" id="btn-auth-toggle">Show</button>
+              </div>
+            </label>
+
+            <label class="field" id="auth-confirm-wrap">
+              <span>Confirm Master Password</span>
+              <input id="auth-confirm" type="password" autocomplete="new-password" placeholder="Repeat master password" />
+            </label>
+
+            <div id="recovery-setup" class="recovery-box">
+              <div class="section-label">FORGOT PASSWORD RECOVERY</div>
+
+              <label class="field">
+                <span>Security Question 1</span>
+                <select id="rec-q1">
+                  <option value="What was your first school name?">What was your first school name?</option>
+                  <option value="What is your pet's name?">What is your pet's name?</option>
+                  <option value="In which city were you born?">In which city were you born?</option>
+                  <option value="What is your favorite movie?">What is your favorite movie?</option>
+                  <option value="What is your childhood nickname?">What is your childhood nickname?</option>
+                </select>
+                <input id="rec-a1" type="text" autocomplete="off" placeholder="Your answer 1" />
+              </label>
+
+              <label class="field">
+                <span>Security Question 2</span>
+                <select id="rec-q2">
+                  <option value="What is your favorite food?">What is your favorite food?</option>
+                  <option value="What is your mother's maiden name?">What is your mother's maiden name?</option>
+                  <option value="What was your first phone brand?">What was your first phone brand?</option>
+                  <option value="Who is your best friend?">Who is your best friend?</option>
+                  <option value="What is your dream destination?">What is your dream destination?</option>
+                </select>
+                <input id="rec-a2" type="text" autocomplete="off" placeholder="Your answer 2" />
+              </label>
+            </div>
+
+            <button type="submit" class="btn-primary full" id="btn-auth-submit">Create &amp; Unlock</button>
+          </form>
+
+          <button type="button" class="forgot-link" id="btn-forgot" hidden>Forgot password?</button>
+        </div>
+      </section>
+
+      <!-- RESET PASSWORD VIA SECURITY QUESTIONS -->
+      <section id="view-reset" hidden>
+        <div class="auth-box">
+          <div class="form-head">
+            <h2>Reset Master Password</h2>
+            <button type="button" class="text-btn" id="btn-reset-back">Back</button>
+          </div>
+          <p class="auth-desc">
+            Answer your 2 security questions to set a new Master Password. Your saved logins will stay safe.
+          </p>
+
+          <form id="reset-form" class="form">
+            <label class="field">
+              <span id="reset-q1-label">Question 1</span>
+              <input id="reset-a1" type="text" required autocomplete="off" placeholder="Enter answer 1" />
+            </label>
+
+            <label class="field">
+              <span id="reset-q2-label">Question 2</span>
+              <input id="reset-a2" type="text" required autocomplete="off" placeholder="Enter answer 2" />
+            </label>
+
+            <label class="field">
+              <span>New Master Password</span>
+              <input id="reset-new-pass" type="password" required autocomplete="new-password" placeholder="Create new password" />
+            </label>
+
+            <label class="field">
+              <span>Confirm New Password</span>
+              <input id="reset-confirm-pass" type="password" required autocomplete="new-password" placeholder="Repeat new password" />
+            </label>
+
+            <button type="submit" class="btn-primary full" id="btn-reset-submit">Reset &amp; Unlock</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- UNLOCKED LIST VIEW -->
+      <section id="view-list" hidden>
+        <!-- Pending login captured while locked -->
+        <div id="pending-banner" class="pending-card" hidden>
+          <div class="pending-title" id="pending-title">New login detected</div>
+          <div class="link" id="pending-meta"></div>
+          <div class="actions pending-actions">
+            <button type="button" class="mini-btn accent" id="btn-pending-save">Save</button>
+            <button type="button" class="mini-btn" id="btn-pending-new" hidden>Add as New</button>
+            <button type="button" class="mini-btn danger" id="btn-pending-dismiss">Dismiss</button>
+          </div>
+        </div>
+
         <div class="search-row">
           <input id="search-input" type="search" placeholder="Search User ID or link…" aria-label="Search logins" />
           <button type="button" class="btn-primary" id="btn-add">+ Add</button>
@@ -47,7 +158,7 @@
         </div>
       </section>
 
-      <!-- Add / Edit form -->
+      <!-- ADD / EDIT FORM -->
       <section id="view-form" hidden>
         <div class="form-head">
           <h2 id="form-title">Add Login</h2>
@@ -77,12 +188,13 @@
           </label>
 
           <div class="form-actions">
-            <button type="submit" class="btn-primary full">Save Locally</button>
+            <button type="submit" class="btn-primary full">Save Encrypted</button>
           </div>
         </form>
       </section>
     </main>
 
+    <script src="vault-crypto.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

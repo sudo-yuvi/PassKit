@@ -1,9 +1,12 @@
 {
   "manifest_version": 3,
   "name": "PassKit — Local Password Autofill",
-  "version": "1.0.0",
-  "description": "Local-only password manager & autofill with User ID, Password, Link, and JSON Import/Export.",
+  "version": "1.1.0",
+  "description": "Encrypted local-only password manager & autofill with master login, save/update prompts, and JSON Import/Export.",
   "permissions": ["storage", "activeTab"],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
     "default_popup": "popup.html",
     "default_title": "PassKit",
