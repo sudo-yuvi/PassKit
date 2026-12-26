@@ -7,7 +7,7 @@ Simple, 100% local Chrome / Edge / Brave browser extension (Manifest V3). No ser
 - **Local Storage Only:** Saves all credentials directly inside `chrome.storage.local`.
 - **3 Simple Fields:** `User ID`, `Password` (with Show/Hide + CSPRNG Generate), and `Link` (auto-fills current tab URL).
 - **Safe Autofill:** Matches the current tab's **exact origin** (`protocol + domain + port`) and fills login forms only when you click **Fill** (works with React, Vue, Next.js, Angular, and standard HTML forms).
-- **Import & Export:** Export your saved logins to a `.json` file and import them anytime (skips exact duplicates).
+- **Import & Export:** Export your saved logins to a `.csv` file (`url,username,password` — compatible with Chrome/Edge/Brave/Excel) and import `.csv` anytime (skips exact duplicates).
 - **Search, Edit, Copy & Delete:** Quick search bar and one-click actions on every entry.
 
 ## How to Install in Chrome / Edge / Brave

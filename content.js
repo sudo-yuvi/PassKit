@@ -32,14 +32,42 @@ function pulseInput(input) {
   if (!input || !input.style) return;
   const prevTransition = input.style.transition;
   const prevShadow = input.style.boxShadow;
-  input.style.transition = 'box-shadow 0.25s ease';
-  input.style.boxShadow = '0 0 0 3px rgba(16, 185, 129, 0.55), 0 0 18px rgba(16, 185, 129, 0.32)';
+  input.style.transition = 'box-shadow 0.22s ease';
+  input.style.boxShadow = '0 0 0 2px rgba(30, 58, 95, 0.35)';
   setTimeout(() => {
     input.style.boxShadow = prevShadow;
     setTimeout(() => {
       input.style.transition = prevTransition;
-    }, 260);
-  }, 650);
+    }, 240);
+  }, 550);
+}
+
+function createShieldSvg(size = 18) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('fill', 'none');
+
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', 'M12 2.5L4.5 5.6V11.8C4.5 16.9 7.8 20.8 12 22C16.2 20.8 19.5 16.9 19.5 11.8V5.6L12 2.5Z');
+  path.setAttribute('fill', '#1e3a5f');
+  path.setAttribute('stroke', '#c5a059');
+  path.setAttribute('stroke-width', '1.6');
+
+  const head = document.createElementNS(ns, 'circle');
+  head.setAttribute('cx', '12');
+  head.setAttribute('cy', '10.4');
+  head.setAttribute('r', '2.2');
+  head.setAttribute('fill', '#fdfbf7');
+
+  const stem = document.createElementNS(ns, 'path');
+  stem.setAttribute('d', 'M11 12.1H13L13.5 16H10.5L11 12.1Z');
+  stem.setAttribute('fill', '#fdfbf7');
+
+  svg.append(path, head, stem);
+  return svg;
 }
 
 function findUserInput(passwordInput) {
@@ -193,39 +221,29 @@ function showFieldBadge(input, matches, unlocked) {
   const style = document.createElement('style');
   style.textContent = `
     @keyframes pkBadgeIn {
-      from { opacity: 0; transform: scale(0.7); }
+      from { opacity: 0; transform: scale(0.75); }
       to { opacity: 1; transform: scale(1); }
-    }
-    @keyframes pkBreath {
-      0%, 100% { box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35); }
-      50% { box-shadow: 0 2px 14px rgba(16, 185, 129, 0.65); }
     }
     .pk-pill {
       all: unset;
       box-sizing: border-box;
       width: 100%;
       height: 100%;
-      border-radius: 7px;
-      background: ${unlocked ? 'linear-gradient(135deg, #10b981, #0d7a5f)' : '#3f4448'};
-      color: #fff;
-      font-family: ui-monospace, Consolas, monospace;
-      font-weight: 800;
-      font-size: 10px;
-      letter-spacing: 0.02em;
       display: grid;
       place-items: center;
       cursor: pointer;
-      animation: pkBadgeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1), ${unlocked ? 'pkBreath 2.6s ease-in-out infinite' : 'none'};
-      transition: transform 0.14s ease;
+      animation: pkBadgeIn 0.18s ease-out;
+      transition: transform 0.15s ease;
     }
     .pk-pill:hover { transform: scale(1.1); }
+    .pk-pill svg { width: 100%; height: 100%; display: block; }
   `;
 
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'pk-pill';
-  btn.title = unlocked ? 'PassKit Autofill' : 'PassKit is locked';
-  btn.textContent = 'PK';
+  btn.title = 'PassKit Autofill';
+  btn.appendChild(createShieldSvg(22));
   btn.addEventListener('mousedown', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
@@ -290,31 +308,21 @@ function showInlineDropdown(input, matches, unlocked) {
       position: relative;
       width: 100%;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: rgba(20, 22, 26, 0.96);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      color: #f3f6f4;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 14px;
-      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(16, 185, 129, 0.14);
+      background: #ffffff;
+      color: #111827;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
       overflow: hidden;
-      animation: pkDropIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    .pk-shimmer {
-      height: 2px;
-      width: 100%;
-      background: linear-gradient(90deg, #0d7a5f, #34d399, #38bdf8, #0d7a5f);
-      background-size: 260% 100%;
-      animation: pkShimmer 3.8s linear infinite;
+      animation: pkDropIn 0.15s ease-out forwards;
     }
 
     .pk-list {
-      padding: 6px;
+      padding: 4px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
-      max-height: 220px;
+      gap: 2px;
+      max-height: 200px;
       overflow-y: auto;
       overflow-x: hidden;
     }
@@ -326,71 +334,62 @@ function showInlineDropdown(input, matches, unlocked) {
       width: 100%;
       min-width: 0;
       background: transparent;
-      border: 1px solid transparent;
-      border-radius: 10px;
+      border: none;
+      border-radius: 7px;
       padding: 9px 10px;
       color: inherit;
       text-align: left;
       cursor: pointer;
-      opacity: 0;
-      animation: pkRowIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-      transition: background 0.14s ease, border-color 0.14s ease;
+      transition: background 0.12s ease;
     }
     .pk-row:hover, .pk-row.active {
-      background: rgba(16, 185, 129, 0.16);
-      border-color: rgba(52, 211, 153, 0.38);
+      background: #f3f4f6;
     }
 
-    .pk-avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
+    .pk-row-icon {
       display: grid;
       place-items: center;
-      font-family: ui-monospace, Consolas, monospace;
-      font-weight: 800;
-      font-size: 11px;
-      color: #fff;
       flex-shrink: 0;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
     }
 
-    .pk-meta { min-width: 0; flex: 1; overflow: hidden; }
+    .pk-meta {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+    }
     .pk-user {
       font-size: 13px;
-      font-weight: 650;
+      font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      line-height: 1.25;
+      color: #111827;
     }
     .pk-dots {
-      font-size: 11px;
-      color: rgba(243, 246, 244, 0.56);
-      letter-spacing: 0.16em;
+      font-size: 10px;
+      color: #9ca3af;
+      letter-spacing: 0.14em;
       font-family: ui-monospace, Consolas, monospace;
+      flex-shrink: 0;
     }
 
-    .pk-fill-tag {
-      font-size: 11px;
-      font-weight: 700;
-      color: #34d399;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(52, 211, 153, 0.3);
-      padding: 3px 8px;
-      border-radius: 999px;
+    .pk-arrow {
+      font-size: 13px;
+      color: #6b7280;
       flex-shrink: 0;
-      opacity: 0.75;
-      transition: opacity 0.14s ease, transform 0.14s ease;
+      transition: transform 0.12s ease, color 0.12s ease;
     }
-    .pk-row:hover .pk-fill-tag, .pk-row.active .pk-fill-tag {
-      opacity: 1;
-      transform: translateX(1px);
+    .pk-row:hover .pk-arrow, .pk-row.active .pk-arrow {
+      color: #1e3a5f;
+      transform: translateX(2px);
     }
 
     .pk-divider {
       height: 1px;
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(15, 23, 42, 0.08);
       margin: 2px 6px;
     }
 
@@ -402,52 +401,30 @@ function showInlineDropdown(input, matches, unlocked) {
       width: 100%;
       background: transparent;
       border: none;
-      border-radius: 9px;
+      border-radius: 7px;
       padding: 8px 10px;
       font-size: 12px;
-      color: rgba(243, 246, 244, 0.84);
+      color: #374151;
+      font-weight: 500;
       cursor: pointer;
       text-align: left;
-      transition: background 0.14s ease, color 0.14s ease;
     }
-    .pk-action:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+    .pk-action:hover { background: #f3f4f6; color: #111827; }
 
-    .pk-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 12px 7px;
-      border-top: 1px solid rgba(255, 255, 255, 0.07);
-      font-size: 10.5px;
-      color: rgba(243, 246, 244, 0.56);
-    }
-    .pk-brand { display: flex; align-items: center; gap: 6px; font-weight: 650; color: rgba(243, 246, 244, 0.86); }
-    .pk-dot {
-      width: 7px; height: 7px; border-radius: 50%;
-      background: ${unlocked ? '#34d399' : '#f59e0b'};
-      animation: pkPulseDot 2.2s ease-in-out infinite;
-    }
     .pk-kbd {
       font-family: ui-monospace, Consolas, monospace;
-      font-size: 9.5px;
-      opacity: 0.72;
+      font-size: 10px;
+      color: #9ca3af;
     }
     .pk-locked {
-      padding: 12px;
+      padding: 10px 12px;
       font-size: 12px;
-      color: rgba(243, 246, 244, 0.82);
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      color: #4b5563;
     }
   `;
 
   const card = document.createElement('div');
   card.className = 'pk-card';
-
-  const shimmer = document.createElement('div');
-  shimmer.className = 'pk-shimmer';
-  card.appendChild(shimmer);
 
   const list = document.createElement('div');
   list.className = 'pk-list';
@@ -460,33 +437,31 @@ function showInlineDropdown(input, matches, unlocked) {
   if (!unlocked) {
     const lockedMsg = document.createElement('div');
     lockedMsg.className = 'pk-locked';
-    lockedMsg.textContent = '🔒 PassKit is locked — click the PassKit icon to unlock.';
+    lockedMsg.textContent = 'PassKit is locked.';
     list.appendChild(lockedMsg);
   } else {
     matches.forEach((m, idx) => {
       const row = document.createElement('div');
       row.className = 'pk-row' + (idx === 0 ? ' active' : '');
-      row.style.animationDelay = `${idx * 45}ms`;
       row.setAttribute('role', 'option');
 
-      const av = document.createElement('div');
-      av.className = 'pk-avatar';
-      av.style.background = avatarGradient(m.userId);
-      av.textContent = initialsOf(m.userId);
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'pk-row-icon';
+      iconWrap.appendChild(createShieldSvg(16));
 
       const meta = document.createElement('div');
       meta.className = 'pk-meta';
-      const u = document.createElement('div');
+      const u = document.createElement('span');
       u.className = 'pk-user';
       u.textContent = m.userId;
-      const d = document.createElement('div');
+      const d = document.createElement('span');
       d.className = 'pk-dots';
-      d.textContent = '••••••••••';
+      d.textContent = '••••••';
       meta.append(u, d);
 
-      const fillTag = document.createElement('span');
-      fillTag.className = 'pk-fill-tag';
-      fillTag.textContent = 'Fill ↵';
+      const arrow = document.createElement('span');
+      arrow.className = 'pk-arrow';
+      arrow.textContent = '→';
 
       row.addEventListener('mouseenter', () => {
         selectedIndex = idx;
@@ -498,7 +473,7 @@ function showInlineDropdown(input, matches, unlocked) {
         removeDropdown();
       });
 
-      row.append(av, meta, fillTag);
+      row.append(iconWrap, meta, arrow);
       rowEls.push(row);
       list.appendChild(row);
     });
@@ -530,22 +505,6 @@ function showInlineDropdown(input, matches, unlocked) {
   }
 
   card.appendChild(list);
-
-  const foot = document.createElement('div');
-  foot.className = 'pk-foot';
-  const brand = document.createElement('div');
-  brand.className = 'pk-brand';
-  const dot = document.createElement('span');
-  dot.className = 'pk-dot';
-  const btext = document.createElement('span');
-  btext.textContent = 'PassKit';
-  brand.append(dot, btext);
-
-  const hint = document.createElement('span');
-  hint.className = 'pk-kbd';
-  hint.textContent = unlocked ? '↑↓  Enter  Esc' : 'Encrypted';
-  foot.append(brand, hint);
-  card.appendChild(foot);
 
   shadow.append(style, card);
   document.documentElement.appendChild(host);
@@ -610,40 +569,42 @@ function createShadowBanner() {
     .pk-box {
       font-family: system-ui, -apple-system, Segoe UI, sans-serif;
       width: 315px;
-      background: rgba(24, 26, 30, 0.96);
-      backdrop-filter: blur(14px);
-      color: #f3f6f4;
-      border: 1px solid rgba(52, 211, 153, 0.4);
-      border-radius: 14px;
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+      background: #fdfbf7;
+      color: #162436;
+      border: 1px solid rgba(30, 58, 95, 0.2);
+      border-left: 3.5px solid #1e3a5f;
+      border-radius: 12px;
+      box-shadow: 0 14px 34px rgba(22, 36, 54, 0.16);
       padding: 13px 14px;
       display: flex;
       flex-direction: column;
       gap: 9px;
-      animation: pkSlide 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: pkSlide 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
     .pk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .pk-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; }
+    .pk-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; color: #1e3a5f; }
     .pk-logo {
-      width: 24px; height: 24px; border-radius: 7px;
-      background: #0d7a5f; color: #fff;
+      width: 24px; height: 24px;
       display: grid; place-items: center;
-      font-family: ui-monospace, Consolas, monospace; font-size: 11px; font-weight: 800;
+      flex-shrink: 0;
     }
     .pk-close {
-      background: transparent; border: none; color: rgba(243, 246, 244, 0.6);
+      background: transparent; border: none; color: #5c6b7e;
       font-size: 17px; cursor: pointer; padding: 0 4px; line-height: 1;
     }
-    .pk-close:hover { color: #fff; }
-    .pk-meta { font-size: 12px; color: rgba(243, 246, 244, 0.72); word-break: break-all; }
+    .pk-close:hover { color: #1e3a5f; }
+    .pk-meta { font-size: 12px; color: #5c6b7e; word-break: break-all; }
     .pk-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .pk-btn {
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.08); color: #f3f6f4;
-      border-radius: 8px; padding: 6px 12px;
+      border: 1px solid rgba(30, 58, 95, 0.18);
+      background: #f1ede4; color: #162436;
+      border-radius: 7px; padding: 6px 12px;
       font-size: 12px; font-weight: 600; cursor: pointer;
     }
-    .pk-btn.primary { background: #10b981; border-color: #10b981; color: #052017; font-weight: 700; }
+    .pk-btn.primary {
+      background: #1e3a5f;
+      border-color: #1e3a5f; color: #fdfbf7; font-weight: 700;
+    }
     .pk-btn:hover { filter: brightness(1.06); }
   `;
   shadow.appendChild(style);
@@ -663,7 +624,7 @@ function showSavePrompt(info) {
   brand.className = 'pk-brand';
   const logo = document.createElement('span');
   logo.className = 'pk-logo';
-  logo.textContent = 'PK';
+  logo.appendChild(createShieldSvg(22));
   const title = document.createElement('span');
   title.textContent =
     info.action === 'prompt_update'

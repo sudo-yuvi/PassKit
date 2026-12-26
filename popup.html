@@ -9,17 +9,23 @@
   <body>
     <header class="topbar">
       <div class="brand">
-        <span class="logo">PK</span>
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <path d="M12 2.5L4.5 5.6V11.8C4.5 16.9 7.8 20.8 12 22C16.2 20.8 19.5 16.9 19.5 11.8V5.6L12 2.5Z" fill="#1e3a5f" stroke="#c5a059" stroke-width="1.6"/>
+            <circle cx="12" cy="10.4" r="2.2" fill="#fdfbf7"/>
+            <path d="M11 12.1H13L13.5 16H10.5L11 12.1Z" fill="#fdfbf7"/>
+          </svg>
+        </span>
         <div>
           <strong>PassKit</strong>
           <span class="sub" id="sub-status">Locked Vault</span>
         </div>
       </div>
       <div class="head-actions" id="head-actions" hidden>
-        <button type="button" class="icon-btn" id="btn-import" title="Import JSON">Import</button>
-        <button type="button" class="icon-btn" id="btn-export" title="Export JSON">Export</button>
+        <button type="button" class="icon-btn" id="btn-import" title="Import CSV">Import</button>
+        <button type="button" class="icon-btn" id="btn-export" title="Export CSV">Export</button>
         <button type="button" class="icon-btn danger-btn" id="btn-lock" title="Lock Vault">Lock</button>
-        <input id="file-import" type="file" accept="application/json,.json" hidden />
+        <input id="file-import" type="file" accept=".csv,text/csv" hidden />
       </div>
     </header>
 
@@ -141,11 +147,6 @@
         <div class="search-row">
           <input id="search-input" type="search" placeholder="Search User ID or link…" aria-label="Search logins" />
           <button type="button" class="btn-primary" id="btn-add">+ Add</button>
-        </div>
-
-        <div id="site-section" class="section" hidden>
-          <div class="section-label">MATCHES THIS SITE</div>
-          <div id="site-list" class="list"></div>
         </div>
 
         <div class="section">

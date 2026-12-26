@@ -250,17 +250,6 @@ function render() {
     );
   });
 
-  const matches = tabOrigin
-    ? filtered.filter((item) => normalizeOrigin(item.link) === tabOrigin)
-    : [];
-
-  const siteList = $('site-list');
-  siteList.replaceChildren();
-  $('site-section').hidden = matches.length === 0;
-  for (const item of matches) {
-    siteList.appendChild(createCard(item, true));
-  }
-
   const allList = $('all-list');
   allList.replaceChildren();
   $('total-count').textContent = String(logins.length);
@@ -271,40 +260,114 @@ function render() {
   }
 }
 
-function exportJson() {
-  const payload = {
-    app: 'PassKit',
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    logins: logins.map(({ userId, password, link }) => ({ userId, password, link })),
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+function csvEscape(value) {
+  const s = String(value ?? '');
+  if (/[",\r\n]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        cell += '"';
+        i += 1;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cell += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(cell);
+      cell = '';
+    } else if (ch === '\r' && next === '\n') {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+      i += 1;
+    } else if (ch === '\n' || ch === '\r') {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows.filter((r) => r.some((c) => c.trim().length > 0));
+}
+
+function exportCsv() {
+  const lines = ['url,username,password'];
+  for (const item of logins) {
+    lines.push([
+      csvEscape(item.link),
+      csvEscape(item.userId),
+      csvEscape(item.password),
+    ].join(','));
+  }
+  const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `passkit-logins-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `passkit-logins-${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
-  showToast(`Exported ${logins.length} login(s)`);
+  showToast(`Exported ${logins.length} login(s) to CSV`);
 }
 
-async function importJson(file) {
+async function importCsv(file) {
   try {
-    const parsed = JSON.parse(await file.text());
-    const rawItems = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.logins) ? parsed.logins : null);
-    if (!rawItems) {
-      showToast('Invalid JSON format');
+    const rawText = (await file.text()).replace(/^\uFEFF/, '');
+    const rows = parseCsvRows(rawText);
+    if (rows.length < 2) {
+      showToast('CSV file is empty or missing rows');
       return;
     }
 
-    const existingKeys = new Set(logins.map((x) => `${x.userId}||${x.password}||${normalizeOrigin(x.link) ?? x.link}`));
+    const header = rows[0].map((h) => h.trim().toLowerCase());
+    const findCol = (names) => header.findIndex((h) => names.includes(h));
+
+    const userIdx = findCol(['username', 'userid', 'user_id', 'user', 'email', 'login_username']);
+    const passIdx = findCol(['password', 'pass', 'login_password']);
+    const linkIdx = findCol(['url', 'link', 'website', 'origin', 'login_uri']);
+
+    if (userIdx === -1 || passIdx === -1 || linkIdx === -1) {
+      showToast('CSV needs url, username, password columns');
+      return;
+    }
+
+    const existingKeys = new Set(
+      logins.map((x) => `${x.userId}||${x.password}||${normalizeOrigin(x.link) ?? x.link}`),
+    );
     let added = 0;
 
-    for (const item of rawItems) {
-      if (!item || typeof item !== 'object') continue;
-      const userId = String(item.userId ?? item.username ?? item.email ?? '').trim();
-      const password = String(item.password ?? '');
-      const link = String(item.link ?? item.url ?? '').trim();
+    for (let i = 1; i < rows.length; i += 1) {
+      const r = rows[i];
+      const userId = String(r[userIdx] ?? '').trim();
+      const password = String(r[passIdx] ?? '');
+      const link = String(r[linkIdx] ?? '').trim();
       if (!userId || !password || !normalizeOrigin(link)) continue;
 
       const key = `${userId}||${password}||${normalizeOrigin(link) ?? link}`;
@@ -326,7 +389,7 @@ async function importJson(file) {
     render();
     showToast(`Imported ${added} new login(s)`);
   } catch {
-    showToast('Could not read JSON file');
+    showToast('Could not read CSV file');
   }
 }
 
@@ -477,7 +540,6 @@ $('btn-lock').addEventListener('click', async () => {
   logins = [];
   pendingInfo = null;
   renderAuthScreen(await getVaultEnvelope());
-  showToast('Vault locked');
 });
 
 $('btn-pending-save').addEventListener('click', async () => {
@@ -576,11 +638,11 @@ $('login-form').addEventListener('submit', async (e) => {
   render();
 });
 
-$('btn-export').addEventListener('click', exportJson);
+$('btn-export').addEventListener('click', exportCsv);
 $('btn-import').addEventListener('click', () => $('file-import').click());
 $('file-import').addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
-  if (file) await importJson(file);
+  if (file) await importCsv(file);
   e.target.value = '';
 });
 
