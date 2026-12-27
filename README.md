@@ -62,9 +62,8 @@ Simple, **100% local** Chrome / Edge / Brave browser extension (Manifest V3). No
 - Click **`Delete All`** next to **`ALL SAVED LOGINS`**.
 - Enter your **Master Password** to confirm permanent deletion.
 
-### 9. Auto-Lock & Lock Vault
+### 9. Auto-Lock
 - Leaving or closing the popup **auto-locks** the vault immediately (you'll be asked for your Master Password next time you open the popup).
-- You can also click **`Lock`** in the top bar anytime.
 - Website autofill and Save/Update continue working normally without needing to keep the popup unlocked.
 
 ---

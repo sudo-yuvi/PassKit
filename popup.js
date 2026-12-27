@@ -553,13 +553,6 @@ $('reset-form').addEventListener('submit', async (e) => {
   }
 });
 
-$('btn-lock').addEventListener('click', async () => {
-  await lockMasterVault();
-  logins = [];
-  pendingInfo = null;
-  renderAuthScreen(await getVaultEnvelope());
-});
-
 $('btn-pending-save').addEventListener('click', async () => {
   if (!pendingInfo) return;
   const now = new Date().toISOString();
