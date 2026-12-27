@@ -50,7 +50,7 @@ Simple, **100% local** Chrome / Edge / Brave browser extension (Manifest V3). No
 
 ### 6. Import & Export (`.csv`)
 - Uses standard **`name,url,username,password`** columns (compatible with Chrome, Edge, Brave, Bitwarden, Excel, and Google Sheets).
-- **Export:** Click **`Export`** to download `passkit-logins-YYYY-MM-DD.csv`.
+- **Export:** Click **`Export`** to download `PassKit Passwords.csv`.
 - **Import:** Click **`Import`** and select any `.csv` file (skips exact duplicates automatically).
 
 ### 7. Forgot Master Password?

@@ -340,7 +340,7 @@ function exportCsv() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `passkit-logins-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = 'PassKit Passwords.csv';
   a.click();
   URL.revokeObjectURL(url);
   showToast(`Exported ${logins.length} login(s) to CSV`);
