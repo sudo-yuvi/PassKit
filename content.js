@@ -70,13 +70,18 @@ function createShieldSvg(size = 18) {
   return svg;
 }
 
+function isNonLoginField(el) {
+  const meta = `${el.name || ''} ${el.id || ''} ${el.placeholder || ''} ${el.getAttribute?.('aria-label') || ''} ${el.autocomplete || ''} ${el.className || ''}`;
+  return /(captcha|recaptcha|hcaptcha|otp|totp|2fa|mfa|security.?code|verif|cvv|cvc|cc-|card|search|query|coupon|promo|zip|postal|address|city|state|comment|message)/i.test(meta);
+}
+
 function findUserInput(passwordInput) {
   const scope = passwordInput.form || document;
   const candidates = Array.from(
     scope.querySelectorAll(
       'input[type="email"], input[type="text"], input[type="tel"], input:not([type])',
     ),
-  ).filter(isVisible);
+  ).filter((el) => isVisible(el) && !isNonLoginField(el));
 
   const before = candidates.filter(
     (el) => Boolean(el.compareDocumentPosition(passwordInput) & Node.DOCUMENT_POSITION_FOLLOWING),
@@ -247,6 +252,7 @@ function showFieldBadge(input, matches, unlocked) {
   btn.addEventListener('mousedown', (ev) => {
     ev.preventDefault();
     ev.stopPropagation();
+    dismissedForInput = null;
     if (document.getElementById(DROPDOWN_HOST_ID)) {
       removeDropdown();
     } else {
@@ -755,10 +761,17 @@ function captureFromScope(scope) {
   sendCapture(typedCredential.userId, typedCredential.password, typedCredential.link);
 }
 
+let dismissedForInput = null;
+
 // Track credentials live as the user types (for sites that redirect instantly or clear fields).
 document.addEventListener('input', (e) => {
   const el = e.target;
   if (!(el instanceof HTMLInputElement)) return;
+  // Close inline autofill dropdown immediately when the user starts typing manually.
+  if (e.isTrusted && activeInput && el === activeInput) {
+    dismissedForInput = el;
+    removeDropdown();
+  }
   if (el.type === 'password' || el.type === 'email' || el.type === 'text') {
     rememberTyped(el.form || document);
   }
@@ -818,12 +831,19 @@ document.addEventListener('focusin', (e) => {
   if (!(el instanceof HTMLInputElement)) return;
   if (el.type !== 'password' && el.type !== 'email' && el.type !== 'text') return;
   if (!isVisible(el)) return;
+  if (el.type !== 'password' && isNonLoginField(el)) {
+    removeFieldBadge();
+    removeDropdown();
+    return;
+  }
 
   const hasPasswordOnPage = document.querySelectorAll('input[type="password"]').length > 0;
   const looksLikeLogin = /(user|email|mail|login|phone|customer|id|account)/i.test(
     `${el.name} ${el.id} ${el.placeholder} ${el.autocomplete}`,
   );
-  if (el.type !== 'password' && !hasPasswordOnPage && el.type !== 'email' && !looksLikeLogin) return;
+  if (el.type !== 'password' && el.type !== 'email' && !looksLikeLogin) return;
+  if (el.type !== 'password' && !hasPasswordOnPage && el.type !== 'email') return;
+  if (dismissedForInput === el && el.value.length > 0) return;
 
   safeSendMessage({ type: 'PASSKIT_GET_MATCHES' }, (res) => {
     if (!res) return;

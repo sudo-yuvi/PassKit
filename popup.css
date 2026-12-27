@@ -130,6 +130,7 @@ select:focus {
   padding: 4px;
 }
 .forgot-link:hover { text-decoration: underline; }
+.forgot-link.help-link { margin-top: 4px; color: var(--muted); font-weight: 500; }
 
 .pending-card {
   background: var(--primary-soft);
@@ -172,6 +173,8 @@ button { font: inherit; cursor: pointer; }
 }
 .btn-primary:hover { background: var(--primary-hover); }
 .btn-primary.full { width: 100%; padding: 10px; }
+.btn-primary.danger-solid { background: var(--danger); }
+.btn-primary.danger-solid:hover { background: #912018; }
 
 .text-btn {
   background: none;
@@ -261,3 +264,22 @@ button { font: inherit; cursor: pointer; }
 .field { display: flex; flex-direction: column; gap: 5px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
 .inline-row { display: flex; gap: 6px; align-items: center; }
 .form-actions { margin-top: 6px; }
+
+.help-box { margin-top: 4px; }
+.help-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+.help-list code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.74rem;
+  background: var(--surface-2);
+  padding: 1px 4px;
+  border-radius: 4px;
+}

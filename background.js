@@ -145,7 +145,14 @@ async function handleSaveOrUpdate(msg, sender) {
       (item) => normalizeOrigin(item.link) === origin &&
         item.userId.trim().toLowerCase() === (userId || origin).toLowerCase(),
     );
-    const entry = { userId: userId || origin, password, link, origin, updatedAt: now };
+    const entry = {
+      name: String(msg.name || '').trim() || new URL(link).hostname.replace(/^www\./, ''),
+      userId: userId || origin,
+      password,
+      link,
+      origin,
+      updatedAt: now,
+    };
     if (existingIdx !== -1) queue[existingIdx] = entry;
     else queue.unshift(entry);
     await chrome.storage.local.set({ [QUEUED_SAVES_KEY]: queue });
@@ -174,6 +181,7 @@ async function handleSaveOrUpdate(msg, sender) {
 
   logins.unshift({
     id: crypto.randomUUID(),
+    name: String(msg.name || '').trim() || new URL(link).hostname.replace(/^www\./, ''),
     userId: userId || origin,
     password,
     link,

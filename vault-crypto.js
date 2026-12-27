@@ -255,6 +255,24 @@ async function resetMasterPasswordWithQuestions(answer1, answer2, newMasterPassw
   return payload;
 }
 
+async function verifyMasterPassword(masterPassword) {
+  const env = await getVaultEnvelope();
+  if (!env) throw new Error('No PassKit account exists yet.');
+  if (!masterPassword) throw new Error('Enter your Master Password.');
+
+  const kek = await deriveAesKey(masterPassword, b64ToBytes(env.salt), env.iterations || PBKDF2_ITERATIONS);
+  try {
+    if (env.version === 2 && env.dekByPassword) {
+      await unwrapDek(env.dekByPassword, kek);
+    } else {
+      await decryptPayload(kek, env.iv, env.ciphertext);
+    }
+    return true;
+  } catch {
+    throw new Error('Incorrect Master Password.');
+  }
+}
+
 async function lockMasterVault() {
   await chrome.storage.session.remove([PASSKIT_SESSION_KEY, 'passkit_pending_capture']);
 }

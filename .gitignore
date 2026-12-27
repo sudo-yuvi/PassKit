@@ -6,3 +6,4 @@ Thumbs.db
 *.env
 .env.*
 passkit-backup-*.json
+passkit-extension.zip

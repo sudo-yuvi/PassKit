@@ -1,513 +1,120 @@
-# PassKit --- Product & Development Plan
+# PassKit — Current Working Plan & Documentation
 
-> **Product:** PassKit\
-> **Tagline:** Your keys. Every browser. Every device.\
-> **Goal:** Build a secure password and passkey manager that works
-> across phones, desktop computers, and major web browsers, with
-> reliable password and passkey autofill.
+> **Product:** PassKit (`v1.1.0`)\
+> **Type:** Local-Only Browser Extension (Manifest V3 — Chrome, Edge, Brave)\
+> **Tagline:** Simple, local password storage & exact-origin autofill.
 
 ------------------------------------------------------------------------
 
-## 1. Product Vision
+## 1. Current Overview
 
-PassKit is a cross-platform password manager inspired by the convenience
-of modern password managers. Users can securely store logins, generate
-strong passwords, save passkeys, and autofill credentials on supported
-websites and apps.
+PassKit is a lightweight, **100% local Manifest V3 browser extension** with no backend server, no cloud account, no external dependencies, and zero build step. It can be loaded directly via `chrome://extensions` → **Load unpacked**.
 
-### Core promise
+### Design & Visual Identity
 
--   One encrypted vault for a user's credentials.
--   Autofill on supported browsers on desktop and mobile.
--   Password generation and secure password saving.
--   Passkey creation, storage, and use where platform and browser APIs
-    permit.
--   Secure sync between a user's authorized devices.
-
-**Important:** A website cannot simply be installed into every browser
-and gain autofill access. PassKit needs browser extensions on desktop
-browsers and the operating system's autofill integration on mobile.
-Support and capabilities vary by browser, operating system, and passkey
-implementation.
+-   **Logo:** Geometric **Shield + Keyhole** emblem (no letters) in `icons/icon16.png`, `icon48.png`, `icon128.png` and inline SVG.
+-   **Palette:** Classic non-neon **Oxford Navy** (`#1e3a5f`), **Satin Brass** (`#c5a059`), and **Warm Parchment** (`#f8f6f1`).
+-   **In-Page UI:** Closed Shadow DOM so host website styles never break PassKit popups or dropdowns.
 
 ------------------------------------------------------------------------
 
-## 2. Target Platforms
+## 2. Project Structure
 
-### Desktop
-
--   Windows
--   macOS
--   Linux
-
-### Mobile
-
--   Android
--   iOS
-
-### Browser support
-
-Build and test browser extensions for:
-
--   Google Chrome
--   Microsoft Edge
--   Mozilla Firefox
--   Safari (using a Safari Web Extension and Apple's packaging
-    requirements)
--   Other Chromium-based browsers where extension compatibility permits
-
-The extension should use the WebExtensions standard where possible, with
-browser-specific adapters for differences.
-
-------------------------------------------------------------------------
-
-## 3. Main Features
-
-### A. Password Vault
-
--   Save website name, URL, username, password, and notes.
--   Organize entries into folders or collections.
--   Search, edit, duplicate, and delete entries.
--   Mark important entries as favourites.
--   Support multiple website URLs for one login.
--   Store secure notes and, in a later release, payment-card and
-    identity records.
--   Show password strength and warn about weak or reused passwords.
-
-### B. Browser Autofill
-
--   Detect login forms on supported websites.
--   Match saved logins against the current website origin.
--   Offer an autofill suggestion when the user focuses a username or
-    password field.
--   Fill credentials only after a clear user action, unless the user
-    explicitly enables a carefully designed trusted-site option.
--   Save newly entered credentials after user confirmation.
--   Offer to update an existing login when a password changes.
--   Provide a keyboard shortcut and extension popup for manual search
-    and fill.
--   Never send passwords to a website that does not match the saved
-    entry's approved origin.
-
-### C. Password Generator
-
--   Generate random passwords using a cryptographically secure random
-    number generator.
--   Let users choose length and character groups.
--   Generate passphrases.
--   Copy generated passwords with a configurable clipboard-clear timer
-    where supported.
--   Check for accidental weak settings and provide a strength estimate.
-
-### D. Passkey Support
-
--   Support passkey creation and sign-in through the browser's WebAuthn
-    APIs.
--   Use the platform's supported passkey provider and credential flows.
--   Explain clearly where a passkey is stored and how it is synced.
--   Where supported, allow PassKit to act as a passkey provider or
-    credential manager through the relevant OS/browser integration.
--   Do not claim that PassKit can import, export, or sync every passkey:
-    platform restrictions and relying-party policies may prevent this.
--   Provide recovery and device-loss guidance before users rely on
-    passkeys.
-
-### E. Cross-Device Sync
-
--   Encrypted vault sync between authorized devices.
--   Device list with last-used time and the ability to revoke a device.
--   Conflict handling for edits made on multiple devices.
--   Offline access to the locally encrypted vault.
--   Sync status and clear error messages.
-
-### F. Security Dashboard
-
--   Weak-password report.
--   Reused-password report.
--   Duplicate-login detection.
--   Security events and recent device activity.
--   Optional breach monitoring in a later phase, using a
-    privacy-preserving service.
-
-------------------------------------------------------------------------
-
-## 4. Autofill Experience by Platform
-
-### Desktop browsers
-
-Install the PassKit extension in each supported browser. The extension
-communicates with the PassKit desktop application or a secure local
-vault service when needed.
-
-Recommended experience: 1. User installs the extension. 2. User unlocks
-PassKit. 3. User visits a login page. 4. PassKit matches the page's
-exact origin against saved entries. 5. A small, accessible suggestion
-appears near the relevant field. 6. User selects an entry and confirms
-filling. 7. PassKit fills only the matching form fields.
-
-A browser extension is required for reliable browser-level autofill. A
-normal website alone cannot autofill credentials across unrelated
-websites.
-
-### Android
-
--   Build an Android app.
--   Implement Android Autofill Framework integration using an Autofill
-    Service.
--   Let the user explicitly select PassKit as their preferred autofill
-    service in Android Settings.
--   Support compatible browsers and apps that request credentials
-    through Android's autofill APIs.
--   Test on multiple Android versions and browser vendors; behaviour can
-    differ.
-
-### iPhone and iPad
-
--   Build an iOS app with the required AutoFill Credential Provider
-    extension.
--   Let the user enable PassKit under iOS Password AutoFill settings.
--   Implement Apple's supported credential-provider APIs.
--   Test password and passkey flows on supported iOS versions.
--   Respect Apple's entitlements, extension limitations, and
-    distribution requirements.
-
-### Desktop applications
-
--   The desktop app provides vault management, unlock, settings, and
-    sync.
--   Browser extensions handle web-page detection and autofill.
--   For native desktop apps, investigate supported OS
-    credential/autofill APIs separately; do not assume browser autofill
-    automatically works in every desktop app.
-
-------------------------------------------------------------------------
-
-## 5. Security Architecture
-
-Security is a core product requirement, not a feature to add later.
-
-### Encryption principles
-
--   Encrypt vault data on the user's device before it leaves the device
-    (end-to-end / zero-knowledge design).
--   The server must not receive the user's plaintext master password or
-    plaintext vault contents.
--   Use established, reviewed cryptographic libraries and standard
-    algorithms; do not invent cryptography.
--   Use a memory-hard password-based key derivation function such as
-    Argon2id, with parameters selected through security review and
-    device performance testing.
--   Use authenticated encryption such as AES-256-GCM or
-    XChaCha20-Poly1305 through a reputable library.
--   Use unique, securely generated nonces as required by the selected
-    algorithm.
--   Separate key-encryption keys from vault data-encryption keys.
--   Protect local keys with platform secure storage where available
-    (Windows DPAPI, macOS Keychain, Android Keystore, iOS
-    Keychain/Secure Enclave as appropriate).
--   Minimize plaintext lifetime in memory and clear sensitive buffers
-    where the platform and language permit.
--   Never log passwords, master-password material, recovery secrets, or
-    decrypted vault contents.
-
-### Account and recovery
-
--   Support a strong master password and optional biometric unlock on
-    trusted devices.
--   Provide a recovery design before launch. Explain what happens if the
-    master password and recovery material are lost.
--   Offer optional emergency access only after a careful threat-model
-    review.
--   Rate-limit authentication attempts and protect account endpoints
-    against abuse.
--   Support multi-factor authentication for the PassKit account.
--   Allow users to revoke lost or stolen devices.
-
-### Autofill safety
-
--   Match credentials using exact origin rules, not just a page title or
-    a loose domain substring.
--   Treat frames, redirects, lookalike domains, and internationalized
-    domain names carefully.
--   Never autofill into an untrusted or mismatched origin.
--   Require user confirmation by default.
--   Protect extension-to-desktop communication with authenticated,
-    narrowly scoped messages.
--   Use a strict Content Security Policy and minimize extension
-    permissions.
--   Do not collect browsing history or page contents beyond what is
-    necessary for the requested autofill operation.
-
-### Security review
-
-Before public release: - Threat-model the client, server, browser
-extension, sync protocol, and recovery process. - Conduct independent
-security testing and penetration testing. - Review dependencies and
-generate a software bill of materials (SBOM). - Establish a
-vulnerability disclosure and security-update process. - Publish a clear
-privacy policy and security documentation.
-
-------------------------------------------------------------------------
-
-## 6. Suggested Technical Stack
-
-Choose technologies that can share code without forcing every platform
-into one runtime.
-
-  -----------------------------------------------------------------------
-  Component                           Suggested technology
-  ----------------------------------- -----------------------------------
-  Web vault / account portal          React + TypeScript
-
-  Desktop application                 Tauri + Rust, or Electron if
-                                      ecosystem needs justify it
-
-  Browser extensions                  TypeScript + WebExtensions APIs
-
-  Android app                         Kotlin
-
-  iOS app                             Swift
-
-  Backend API                         Rust, Go, or TypeScript
-
-  Database                            PostgreSQL
-
-  Sync transport                      HTTPS API; WebSocket only if needed
-
-  Cryptography                        Audited libraries with
-                                      platform-specific secure storage
-
-  Testing                             Unit, integration, browser
-                                      automation, and device testing
-  -----------------------------------------------------------------------
-
-The final stack should be selected after a small technical proof of
-concept for browser extension messaging, Android Autofill, iOS
-Credential Provider, and passkey support.
-
-------------------------------------------------------------------------
-
-## 7. High-Level Architecture
-
-``` text
-                 PASSKIT CLOUD
-        ┌─────────────────────────────┐
-        │ Account & Device Management │
-        │ Encrypted Vault Sync API    │
-        │ PostgreSQL (ciphertext)     │
-        └──────────────┬──────────────┘
-                       │ HTTPS
-             Encrypted data only
-                       │
-        ┌──────────────┴──────────────┐
-        │       PASSKIT CLIENTS       │
-        ├──────────────┬──────────────┤
-        │ Desktop App  │ Mobile Apps  │
-        │ Local Vault  │ Secure Store │
-        └──────┬───────┴───────┬──────┘
-               │               │
-       ┌───────┴──────┐   ┌────┴──────────┐
-       │ Browser      │   │ OS Autofill   │
-       │ Extensions   │   │ Integrations  │
-       ├──────────────┤   ├───────────────┤
-       │ Chrome       │   │ Android       │
-       │ Edge         │   │ iOS           │
-       │ Firefox      │   └───────────────┘
-       │ Safari       │
-       └──────────────┘
-```
-
-**Data rule:** The cloud stores encrypted vault data and the minimum
-account/device metadata needed to operate the service. Decryption
-happens on authorized user devices.
-
-------------------------------------------------------------------------
-
-## 8. Suggested Project Structure
-
-``` text
+```text
 PassKit/
-├── apps/
-│   ├── desktop/
-│   ├── android/
-│   ├── ios/
-│   └── web-vault/
-├── extensions/
-│   ├── chromium/
-│   ├── firefox/
-│   └── safari/
-├── packages/
-│   ├── shared-types/
-│   ├── vault-core/
-│   ├── crypto/
-│   ├── password-generator/
-│   ├── domain-matching/
-│   └── sync-client/
-├── services/
-│   ├── api/
-│   └── sync/
-├── docs/
-│   ├── architecture.md
-│   ├── threat-model.md
-│   ├── privacy.md
-│   └── api.md
-├── tests/
-│   ├── unit/
-│   ├── integration/
-│   ├── browser/
-│   └── security/
-└── README.md
+├── icons/
+│   ├── icon16.png
+│   ├── icon48.png
+│   └── icon128.png
+├── manifest.json      # MV3 manifest (storage, activeTab, strict CSP)
+├── vault-crypto.js    # PBKDF2-SHA256 + AES-256-GCM DEK & recovery wrapping
+├── background.js      # Service worker: origin matching, capture, save/update
+├── content.js         # In-field Shield badge, minimal dropdown, save banner
+├── popup.html         # Extension popup markup (Auth, Reset, List, Form)
+├── popup.css          # Oxford Navy + Satin Brass popup theme
+├── popup.js           # Vault UI, CRUD, generator, CSV import/export
+├── README.md          # Quick install & usage guide
+└── plan.md            # This document
 ```
 
 ------------------------------------------------------------------------
 
-## 9. Development Roadmap
+## 3. Working Features
 
-### Phase 1 --- Product foundation
+### A. Master Login & Forgot-Password Recovery
 
--   Finalize user flows and UI design.
--   Create the shared data model.
--   Define the encryption and key-management design.
--   Build local vault storage and unlock flow.
--   Add password generator and basic entry management.
+-   First-time setup asks for **Master User ID / Email**, **Master Password**, **Confirm Password**, and **2 Security Questions + Answers**.
+-   Opening the extension popup to view, add, edit, delete, copy, import, or export logins **always requires signing in**.
+-   **Lock** button immediately clears the unlocked session key (`chrome.storage.session`), which also clears automatically when the browser closes.
+-   **Forgot password?** lets the user answer their 2 security questions to unwrap the existing **DEK** and set a **new Master Password** without losing any saved logins.
 
-**Milestone:** A usable local-only password manager.
+### B. Vault Management (Popup)
 
-### Phase 2 --- Desktop and first browser
+-   Strictly focused on **3 fields per login:**
+    -   **User ID / Email**
+    -   **Password** (`Show/Hide` toggle + CSPRNG **`Gen`** 18-character generator)
+    -   **Link** (auto-fills current active tab URL when adding a new login)
+-   **All Saved Logins** list with live search (filters by User ID or link).
+-   Matching logins for the current tab are highlighted directly inside the list with a one-click **`Fill`** button (no duplicate "Matches This Site" section).
+-   Quick actions on every entry: **`Copy`** (password), **`Edit`**, **`Del`**.
 
--   Build desktop shell.
--   Build Chromium extension for Chrome and Edge.
--   Implement safe origin matching and user-confirmed autofill.
--   Add save-login and update-login prompts.
--   Test extension-to-vault communication.
+### C. In-Page Autofill (No Popup Unlock Required)
 
-**Milestone:** Password autofill works in Chrome and Edge on desktop.
+-   When focusing a login field (`username`, `email`, or `password`) on a saved website:
+    -   A compact **Shield + Keyhole badge** appears inside the right edge of the input field.
+    -   A **minimal white floating row** opens directly underneath the field: `[Shield] UserID •••••• →` (zero header, zero footer, zero scrollbars).
+-   Keyboard navigation: **`↑` / `↓`** to pick, **`Enter`** to fill, **`Esc`** to dismiss.
+-   Uses the native `HTMLInputElement` value setter + dispatches `input`/`change` events so React, Vue, Next.js, Angular, and standard HTML forms accept filled values.
+-   Enforces **exact-origin matching** (`protocol + hostname + port`) — never fills credentials into a different website.
+-   On password fields, also offers **`Generate strong password`** (18 chars, fills & copies).
 
-### Phase 3 --- Firefox and Safari
+### D. Automatic Save / Update Banner (Redirect-Proof)
 
--   Port and test the extension for Firefox.
--   Package and test Safari Web Extension support.
--   Add browser-specific handling where APIs differ.
--   Publish clear installation instructions.
+-   Captures typed `User ID` + `Password` on `input`, `submit`, button/`[role="button"]` click, `Enter` in a password field, and `pagehide`.
+-   Persists the capture temporarily in `chrome.storage.session` (2-minute TTL) so the prompt **survives page redirects and reloads**.
+-   On the next page after login:
+    -   **New login:** Shows top-right banner **`Save login to PassKit?`** (`Save` / `Dismiss`).
+    -   **Password changed (same origin + User ID):** Shows **`Update password in PassKit?`** (`Update Password` / `Add as New` / `Dismiss`).
+    -   **Same User ID + same Password:** No popup.
+-   Works **even when the extension popup is locked** — queued saves are stored locally and automatically encrypted into the vault the next time you unlock PassKit.
 
-**Milestone:** Desktop browser coverage across the supported browsers.
+### E. CSV Import & Export
 
-### Phase 4 --- Mobile autofill
-
--   Build Android app and Autofill Service.
--   Build iOS app and Credential Provider extension.
--   Add device unlock and secure local storage.
--   Test supported browser and app combinations.
-
-**Milestone:** Password autofill works on supported Android and iOS
-configurations.
-
-### Phase 5 --- Encrypted sync and accounts
-
--   Build account and device management.
--   Implement end-to-end encrypted sync.
--   Add device revocation and conflict resolution.
--   Test offline use, restore, and recovery.
-
-**Milestone:** Users can securely sync their vault across authorized
-devices.
-
-### Phase 6 --- Passkeys
-
--   Implement WebAuthn flows in supported browsers.
--   Integrate with platform passkey APIs and credential-provider
-    capabilities.
--   Test create, sign-in, device migration, and recovery scenarios.
--   Document platform limitations clearly.
-
-**Milestone:** Passkey support on verified platform/browser
-combinations.
-
-### Phase 7 --- Release readiness
-
--   Complete independent security review.
--   Fix accessibility and usability issues.
--   Add crash reporting that excludes sensitive data.
--   Prepare privacy policy, terms, support pages, and release
-    documentation.
--   Roll out gradually and monitor reliability.
+-   **Export (`.csv`):** Downloads `passkit-logins-YYYY-MM-DD.csv` with standard **`url,username,password`** columns (RFC 4180 escaped — compatible with Chrome, Edge, Brave, Bitwarden, Excel, and Google Sheets).
+-   **Import (`.csv`):**
+    -   Supports quoted CSV fields (commas, quotes, newlines inside passwords).
+    -   Auto-detects flexible header names (`url`/`link`/`website`, `username`/`userId`/`email`, `password`/`pass`).
+    -   Skips exact duplicate `(userId, password, origin)` rows automatically.
+    -   Immediately syncs imported logins to both the encrypted vault and the autofill cache.
 
 ------------------------------------------------------------------------
 
-## 10. MVP --- First Release Scope
+## 4. Security Model & Honest Tradeoffs
 
-Do not attempt every advanced feature in the first release.
-
-### Must have
-
--   Create and unlock a local encrypted vault.
--   Add, edit, search, and delete logins.
--   Strong password generator.
--   Chrome and Edge desktop extension.
--   User-confirmed website autofill.
--   Android Autofill Service.
--   iOS AutoFill Credential Provider.
--   Basic encrypted sync, only after the encryption design is reviewed.
--   Clear export, backup, and recovery guidance.
-
-### Later releases
-
--   Firefox and Safari polish.
--   Passkey provider features.
--   Secure notes, identities, and payment cards.
--   Password health dashboard.
--   Emergency access and family sharing.
--   Organization/team vaults.
+-   **Encryption at rest (main vault):** Random 256-bit **DEK** encrypts `passkit_encrypted_vault_v1` with **AES-256-GCM**. The DEK is wrapped twice using **PBKDF2-SHA256 (210,000 iterations)**: once with the Master Password, once with the normalized answers to the 2 security questions.
+-   **No plaintext master password or recovery answers stored.**
+-   **Exact-origin guard:** `background.js` and `content.js` both validate `protocol + hostname + port` before returning or filling credentials.
+-   **Safe messaging:** `safeSendMessage()` guards against `Extension context invalidated` and `chrome.runtime.lastError` on already-open tabs after extension reload.
+-   **Important tradeoff (convenience):** Because the user requested **autofill and Save/Update without unlocking the popup first**, `passkit_autofill_cache_v1` and `passkit_queued_saves_v1` are kept locally in `chrome.storage.local` so the background service worker can serve exact-origin matches while the popup is locked. Anyone with full local access to Chrome's extension storage directory could inspect those keys.
+-   **Exported `.csv` files** contain plaintext passwords — store them safely and never commit them to Git.
 
 ------------------------------------------------------------------------
 
-## 11. Testing Checklist
+## 5. How to Install & Test
 
--   [ ] Wrong-site credentials are never suggested or filled.
--   [ ] Lookalike and internationalized domains are handled safely.
--   [ ] Login forms with unusual layouts work or fail safely.
--   [ ] Password changes can be saved with user confirmation.
--   [ ] Locked vaults do not autofill secrets.
--   [ ] Device revocation blocks future sync access.
--   [ ] Offline vault access works as documented.
--   [ ] Sync conflicts do not silently overwrite newer data.
--   [ ] Android Autofill works on tested OS/browser combinations.
--   [ ] iOS AutoFill works on tested OS/browser combinations.
--   [ ] Passkey flows work on each explicitly supported configuration.
--   [ ] Logs, analytics, and crash reports contain no secrets.
--   [ ] Backup and recovery have been tested end to end.
+1. Open `chrome://extensions` (or `edge://extensions`).
+2. Turn **Developer mode** **ON**.
+3. Click **Load unpacked** and select `d:\My Pro\PassKit`.
+4. Click the PassKit toolbar icon → create your **Master Login** + **2 Security Questions**.
+5. Add or import (`.csv`) logins, then visit a saved website to test the in-field Shield badge, minimal dropdown, and Save/Update banner.
 
 ------------------------------------------------------------------------
 
-## 12. Definition of Done
+## 6. Possible Future Improvements
 
-PassKit is ready for a public first release when:
-
-1.  A user can create and unlock an encrypted vault.
-2.  A user can save and generate passwords.
-3.  Autofill works in the documented desktop browsers through installed
-    extensions.
-4.  Autofill works on tested Android and iOS configurations through OS
-    integrations.
-5.  Sync is end-to-end encrypted and has passed security review.
-6.  Users can revoke devices and understand account recovery.
-7.  The privacy policy, support documentation, and security contact are
-    published.
-8.  No unresolved critical or high-severity security issue remains.
-
-------------------------------------------------------------------------
-
-## 13. Product Principles
-
--   Privacy by design.
--   Security over convenience when they conflict.
--   Clear user consent for autofill and data sharing.
--   No sale of personal credential data.
--   No plaintext passwords on PassKit servers.
--   Honest platform compatibility claims.
--   Accessible, fast, and consistent experience across devices.
-
-**PassKit's core differentiator:** one simple, privacy-first credential
-experience across browsers, phones, and desktop --- built on the proper
-browser and operating-system integrations rather than relying on a
-website alone.
+-   [ ] Optional **strict lock mode** toggle (disables `passkit_autofill_cache_v1` so autofill only works while unlocked).
+-   [ ] Auto-lock timer (e.g., lock popup after 5 / 15 / 30 minutes idle).
+-   [ ] Edit/update security questions from inside the unlocked popup.
+-   [ ] Firefox / Safari Web Extension packaging.
+-   [ ] Password strength / reuse warning badge inside the popup.
+-   [ ] Optional encrypted backup format (alongside `.csv`).

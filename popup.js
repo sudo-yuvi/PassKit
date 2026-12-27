@@ -56,7 +56,9 @@ function showView(name) {
   $('view-reset').hidden = name !== 'reset';
   $('view-list').hidden = name !== 'list';
   $('view-form').hidden = name !== 'form';
-  $('head-actions').hidden = name === 'auth' || name === 'reset';
+  $('view-delete-all').hidden = name !== 'delete-all';
+  $('view-help').hidden = name !== 'help';
+  $('head-actions').hidden = name === 'auth' || name === 'reset' || name === 'delete-all' || name === 'help';
   $('sub-status').textContent = (name === 'auth' || name === 'reset') ? 'Locked Vault' : 'Encrypted · Unlocked';
 }
 
@@ -93,6 +95,7 @@ function openForm(entry = null) {
   showView('form');
   $('form-title').textContent = entry ? 'Edit Login' : 'Add Login';
   $('entry-id').value = entry?.id ?? '';
+  $('field-name').value = entry?.name ?? '';
   $('field-user').value = entry?.userId ?? '';
   $('field-pass').value = entry?.password ?? '';
   $('field-pass').type = 'password';
@@ -103,8 +106,11 @@ function openForm(entry = null) {
   } else {
     const tabUrl = activeTab?.url ?? '';
     $('field-link').value = normalizeOrigin(tabUrl) ? tabUrl : 'https://';
+    if (normalizeOrigin(tabUrl)) {
+      $('field-name').value = getHostname(tabUrl).replace(/^www\./, '');
+    }
   }
-  $('field-user').focus();
+  $('field-name').focus();
 }
 
 async function checkPendingCapture() {
@@ -180,11 +186,11 @@ function createCard(entry, isMatch) {
 
   const user = document.createElement('div');
   user.className = 'user';
-  user.textContent = entry.userId;
+  user.textContent = entry.name || getHostname(entry.link);
 
   const link = document.createElement('div');
   link.className = 'link';
-  link.textContent = getHostname(entry.link);
+  link.textContent = `${entry.userId} · ${getHostname(entry.link)}`;
   link.title = entry.link;
 
   meta.append(user, link);
@@ -245,6 +251,7 @@ function render() {
   const filtered = logins.filter((item) => {
     if (!q) return true;
     return (
+      String(item.name || '').toLowerCase().includes(q) ||
       item.userId.toLowerCase().includes(q) ||
       item.link.toLowerCase().includes(q)
     );
@@ -253,6 +260,7 @@ function render() {
   const allList = $('all-list');
   allList.replaceChildren();
   $('total-count').textContent = String(logins.length);
+  $('btn-delete-all').hidden = logins.length === 0;
   $('empty-msg').hidden = filtered.length > 0;
   for (const item of filtered) {
     const isMatch = Boolean(tabOrigin && normalizeOrigin(item.link) === tabOrigin);
@@ -319,9 +327,10 @@ function parseCsvRows(text) {
 }
 
 function exportCsv() {
-  const lines = ['url,username,password'];
+  const lines = ['name,url,username,password'];
   for (const item of logins) {
     lines.push([
+      csvEscape(item.name || getHostname(item.link)),
       csvEscape(item.link),
       csvEscape(item.userId),
       csvEscape(item.password),
@@ -349,12 +358,13 @@ async function importCsv(file) {
     const header = rows[0].map((h) => h.trim().toLowerCase());
     const findCol = (names) => header.findIndex((h) => names.includes(h));
 
+    const nameIdx = findCol(['name', 'title', 'site', 'label']);
     const userIdx = findCol(['username', 'userid', 'user_id', 'user', 'email', 'login_username']);
     const passIdx = findCol(['password', 'pass', 'login_password']);
     const linkIdx = findCol(['url', 'link', 'website', 'origin', 'login_uri']);
 
     if (userIdx === -1 || passIdx === -1 || linkIdx === -1) {
-      showToast('CSV needs url, username, password columns');
+      showToast('CSV needs name, url, username, password');
       return;
     }
 
@@ -369,6 +379,7 @@ async function importCsv(file) {
       const password = String(r[passIdx] ?? '');
       const link = String(r[linkIdx] ?? '').trim();
       if (!userId || !password || !normalizeOrigin(link)) continue;
+      const name = (nameIdx !== -1 ? String(r[nameIdx] ?? '').trim() : '') || getHostname(link);
 
       const key = `${userId}||${password}||${normalizeOrigin(link) ?? link}`;
       if (existingKeys.has(key)) continue;
@@ -376,6 +387,7 @@ async function importCsv(file) {
       existingKeys.add(key);
       logins.push({
         id: crypto.randomUUID(),
+        name,
         userId,
         password,
         link,
@@ -416,7 +428,14 @@ async function mergeQueuedSaves() {
         merged += 1;
       }
     } else {
-      logins.unshift({ id: crypto.randomUUID(), userId, password, link: item.link || origin, updatedAt: now });
+      logins.unshift({
+        id: crypto.randomUUID(),
+        name: String(item.name || '').trim() || getHostname(item.link || origin).replace(/^www\./, ''),
+        userId,
+        password,
+        link: item.link || origin,
+        updatedAt: now,
+      });
       merged += 1;
     }
   }
@@ -460,7 +479,6 @@ $('auth-form').addEventListener('submit', async (e) => {
     if (hasExistingVault) {
       const payload = await unlockMasterVault(userId, pass);
       await enterUnlocked(payload);
-      showToast('Vault unlocked');
     } else {
       if (pass !== $('auth-confirm').value) {
         showToast('Passwords do not match');
@@ -554,6 +572,7 @@ $('btn-pending-save').addEventListener('click', async () => {
   } else {
     logins.unshift({
       id: crypto.randomUUID(),
+      name: getHostname(pendingInfo.link).replace(/^www\./, ''),
       userId: pendingInfo.userId || pendingInfo.origin,
       password: pendingInfo.password,
       link: pendingInfo.link,
@@ -591,8 +610,25 @@ $('btn-pending-dismiss').addEventListener('click', async () => {
   $('pending-banner').hidden = true;
 });
 
+let helpReturnView = 'list';
+
 $('btn-add').addEventListener('click', () => openForm(null));
 $('btn-cancel').addEventListener('click', () => showView('list'));
+$('btn-help').addEventListener('click', () => {
+  helpReturnView = 'list';
+  showView('help');
+});
+$('btn-auth-help').addEventListener('click', () => {
+  helpReturnView = 'auth';
+  showView('help');
+});
+$('btn-help-back').addEventListener('click', async () => {
+  if (helpReturnView === 'auth') {
+    renderAuthScreen(await getVaultEnvelope());
+  } else {
+    showView('list');
+  }
+});
 $('search-input').addEventListener('input', render);
 
 $('btn-toggle-pass').addEventListener('click', () => {
@@ -614,6 +650,7 @@ $('login-form').addEventListener('submit', async (e) => {
   const userId = $('field-user').value.trim();
   const password = $('field-pass').value;
   const link = $('field-link').value.trim();
+  const name = $('field-name').value.trim() || getHostname(link);
 
   if (!normalizeOrigin(link)) {
     showToast('Enter a valid http:// or https:// link');
@@ -624,11 +661,11 @@ $('login-form').addEventListener('submit', async (e) => {
   if (id) {
     const idx = logins.findIndex((x) => x.id === id);
     if (idx !== -1) {
-      logins[idx] = { ...logins[idx], userId, password, link, updatedAt: now };
+      logins[idx] = { ...logins[idx], name, userId, password, link, updatedAt: now };
     }
     showToast('Login updated');
   } else {
-    logins.unshift({ id: crypto.randomUUID(), userId, password, link, updatedAt: now });
+    logins.unshift({ id: crypto.randomUUID(), name, userId, password, link, updatedAt: now });
     showToast('Login saved encrypted');
   }
 
@@ -638,20 +675,82 @@ $('login-form').addEventListener('submit', async (e) => {
   render();
 });
 
+let isPickingFile = false;
+
+function autoLockPopup() {
+  if (isPickingFile) return;
+  try {
+    chrome.storage.session.remove([PASSKIT_SESSION_KEY, PENDING_KEY]);
+  } catch {
+    // Ignore on popup teardown.
+  }
+}
+
+window.addEventListener('pagehide', autoLockPopup);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    autoLockPopup();
+  }
+});
+
 $('btn-export').addEventListener('click', exportCsv);
-$('btn-import').addEventListener('click', () => $('file-import').click());
+$('btn-delete-all').addEventListener('click', () => {
+  if (logins.length === 0) return;
+  $('del-all-desc').textContent = `Enter your Master Password to permanently delete all ${logins.length} saved login(s). This cannot be undone.`;
+  $('del-all-pass').value = '';
+  $('del-all-pass').type = 'password';
+  $('btn-del-toggle').textContent = 'Show';
+  showView('delete-all');
+  $('del-all-pass').focus();
+});
+
+$('btn-del-cancel').addEventListener('click', () => showView('list'));
+$('btn-del-toggle').addEventListener('click', () => {
+  const input = $('del-all-pass');
+  const next = input.type === 'password' ? 'text' : 'password';
+  input.type = next;
+  $('btn-del-toggle').textContent = next === 'password' ? 'Show' : 'Hide';
+});
+
+$('delete-all-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const pw = $('del-all-pass').value;
+  $('btn-del-confirm').disabled = true;
+  try {
+    await verifyMasterPassword(pw);
+    logins = [];
+    await saveUnlockedLogins(logins);
+    await syncAutofillCache();
+    await chrome.storage.local.remove(QUEUED_SAVES_KEY);
+    await chrome.storage.session.remove(PENDING_KEY);
+    showView('list');
+    render();
+    showToast('All logins deleted');
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : 'Incorrect Master Password');
+    $('del-all-pass').value = '';
+    $('del-all-pass').focus();
+  } finally {
+    $('btn-del-confirm').disabled = false;
+  }
+});
+$('btn-import').addEventListener('click', () => {
+  isPickingFile = true;
+  $('file-import').click();
+});
 $('file-import').addEventListener('change', async (e) => {
+  isPickingFile = false;
   const file = e.target.files?.[0];
   if (file) await importCsv(file);
   e.target.value = '';
 });
+$('file-import').addEventListener('cancel', () => {
+  isPickingFile = false;
+});
 
 (async () => {
   activeTab = await getActiveTab();
-  const unlocked = await getUnlockedState();
-  if (unlocked) {
-    await enterUnlocked(unlocked.payload);
-  } else {
-    renderAuthScreen(await getVaultEnvelope());
-  }
+  // Always lock on popup open so leaving the extension auto-locks it every time.
+  await lockMasterVault();
+  renderAuthScreen(await getVaultEnvelope());
 })();

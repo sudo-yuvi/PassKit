@@ -24,6 +24,7 @@
       <div class="head-actions" id="head-actions" hidden>
         <button type="button" class="icon-btn" id="btn-import" title="Import CSV">Import</button>
         <button type="button" class="icon-btn" id="btn-export" title="Export CSV">Export</button>
+        <button type="button" class="icon-btn" id="btn-help" title="How to use">?</button>
         <button type="button" class="icon-btn danger-btn" id="btn-lock" title="Lock Vault">Lock</button>
         <input id="file-import" type="file" accept=".csv,text/csv" hidden />
       </div>
@@ -91,6 +92,7 @@
           </form>
 
           <button type="button" class="forgot-link" id="btn-forgot" hidden>Forgot password?</button>
+          <button type="button" class="forgot-link help-link" id="btn-auth-help">How to use?</button>
         </div>
       </section>
 
@@ -151,8 +153,8 @@
 
         <div class="section">
           <div class="section-head">
-            <span class="section-label">ALL SAVED LOGINS</span>
-            <span id="total-count" class="count">0</span>
+            <span class="section-label">ALL SAVED LOGINS <span id="total-count" class="count">0</span></span>
+            <button type="button" class="mini-btn danger" id="btn-delete-all" hidden>Delete All</button>
           </div>
           <div id="all-list" class="list"></div>
           <p id="empty-msg" class="empty" hidden>No logins saved yet. Click <strong>+ Add</strong> or <strong>Import</strong>.</p>
@@ -170,7 +172,12 @@
           <input type="hidden" id="entry-id" />
 
           <label class="field">
-            <span>User ID / Email</span>
+            <span>Name</span>
+            <input id="field-name" type="text" autocomplete="off" placeholder="e.g. GoDaddy, GitHub" />
+          </label>
+
+          <label class="field">
+            <span>Username / User ID</span>
             <input id="field-user" type="text" required autocomplete="off" placeholder="user@example.com" />
           </label>
 
@@ -192,6 +199,49 @@
             <button type="submit" class="btn-primary full">Save Encrypted</button>
           </div>
         </form>
+      </section>
+
+      <!-- DELETE ALL CONFIRM WITH MASTER PASSWORD -->
+      <section id="view-delete-all" hidden>
+        <div class="auth-box">
+          <div class="form-head">
+            <h2>Delete All Logins</h2>
+            <button type="button" class="text-btn" id="btn-del-cancel">Cancel</button>
+          </div>
+          <p class="auth-desc" id="del-all-desc">
+            Enter your Master Password to permanently delete all saved logins. This cannot be undone.
+          </p>
+
+          <form id="delete-all-form" class="form">
+            <label class="field">
+              <span>Master Password</span>
+              <div class="inline-row">
+                <input id="del-all-pass" type="password" required autocomplete="current-password" placeholder="Enter master password" />
+                <button type="button" class="mini-btn" id="btn-del-toggle">Show</button>
+              </div>
+            </label>
+
+            <button type="submit" class="btn-primary full danger-solid" id="btn-del-confirm">Delete All Permanently</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- HOW TO USE HELP VIEW -->
+      <section id="view-help" hidden>
+        <div class="auth-box help-box">
+          <div class="form-head">
+            <h2>How to Use PassKit</h2>
+            <button type="button" class="text-btn" id="btn-help-back">Back</button>
+          </div>
+          <ol class="help-list">
+            <li><strong>Add a login:</strong> Click <strong>+ Add</strong> and fill Name, Username, Password (or <strong>Gen</strong>), and Link.</li>
+            <li><strong>Autofill on websites:</strong> Click any Username or Password box on a saved site and click the row or press <strong>Enter</strong>. No need to unlock the popup.</li>
+            <li><strong>Auto Save / Update:</strong> After logging in or changing a password on a site, click <strong>Save</strong> or <strong>Update Password</strong> on the top-right banner.</li>
+            <li><strong>CSV Import / Export:</strong> Use <strong>Import</strong> / <strong>Export</strong> with standard <code>name,url,username,password</code> CSV files.</li>
+            <li><strong>Forgot Master Password:</strong> Click <strong>Forgot password?</strong> on the Sign In screen and answer your 2 security questions.</li>
+            <li><strong>Backup tip:</strong> Data is stored locally only — always export a <code>.csv</code> backup before uninstalling the extension.</li>
+          </ol>
+        </div>
       </section>
     </main>
 
